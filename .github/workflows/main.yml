@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+    types: [opened, reopened, synchronize]
+
+jobs:
+  build-run-unit-tests:
+    name: Build and run unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Build and run tests
+        run: |
+          make
+
