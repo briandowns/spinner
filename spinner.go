@@ -539,7 +539,8 @@ func isAnsiTerminator(r rune) bool {
 	return (r >= 0x40 && r <= 0x5a) || (r == 0x5e) || (r >= 0x60 && r <= 0x7e)
 }
 
-// computeLineWidth returns the displayed width of a line
+// computeLineWidth returns the displayed width of a line in terminal columns,
+// counting each character once regardless of how many bytes it takes.
 func computeLineWidth(line string) int {
 	width := 0
 	ansi := false
@@ -549,7 +550,7 @@ func computeLineWidth(line string) int {
 		if ansi || isAnsiMarker(r) {
 			ansi = !isAnsiTerminator(r)
 		} else {
-			width += utf8.RuneLen(r)
+			width++
 		}
 	}
 
