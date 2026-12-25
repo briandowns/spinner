@@ -544,7 +544,7 @@ func computeLineWidth(line string) int {
 	width := 0
 	ansi := false
 
-	for _, r := range line {
+	for _, r := range strings.TrimPrefix(line, "\r") {
 		// increase width only when outside of ANSI escape sequences
 		if ansi || isAnsiMarker(r) {
 			ansi = !isAnsiTerminator(r)
