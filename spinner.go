@@ -191,7 +191,7 @@ type Spinner struct {
 	WriterFile      *os.File              // writer as file to allow terminal check
 	active          bool                  // active holds the state of the spinner
 	enabled         bool                  // indicates whether the spinner is enabled or not
-	stopChan        chan struct{}         // stopChan is a channel used to stop the indicator
+	stopChan        chan struct{}         // stopChan is closed to stop the current run of the indicator
 	HideCursor      bool                  // hideCursor determines if the cursor is visible
 	PreUpdate       func(s *Spinner)      // will be triggered before every spinner update
 	PostUpdate      func(s *Spinner)      // will be triggered after every spinner update
@@ -207,7 +207,6 @@ func New(cs []string, d time.Duration, options ...Option) *Spinner {
 		mu:         &sync.RWMutex{},
 		Writer:     color.Output,
 		WriterFile: os.Stdout, // matches color.Output
-		stopChan:   make(chan struct{}, 1),
 		active:     false,
 		enabled:    true,
 		HideCursor: true,
@@ -332,12 +331,10 @@ func (s *Spinner) Start() {
 		color.NoColor = true
 	}
 
-	// Drain any pending stop signal
-	select {
-	case <-s.stopChan:
-	default:
-	}
-
+	// Every run has its own channel, so that Restart stops the goroutine
+	// of the previous run even while that one is still sleeping.
+	stopChan := make(chan struct{})
+	s.stopChan = stopChan
 	s.active = true
 	s.mu.Unlock()
 
@@ -345,11 +342,11 @@ func (s *Spinner) Start() {
 		for {
 			for i := 0; i < len(s.chars); i++ {
 				select {
-				case <-s.stopChan:
+				case <-stopChan:
 					return
 				default:
 					s.mu.Lock()
-					if !s.active {
+					if !s.active || s.stopChan != stopChan {
 						s.mu.Unlock()
 						return
 					}
@@ -407,10 +404,7 @@ func (s *Spinner) Stop() {
 				_, _ = fmt.Fprint(s.Writer, s.FinalMSG)
 			}
 		}
-		select {
-		case s.stopChan <- struct{}{}:
-		default:
-		}
+		close(s.stopChan)
 	}
 }
 
