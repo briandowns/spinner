@@ -447,3 +447,36 @@ func BenchmarkNewStartStop(b *testing.B) {
 		s.Stop()
 	}
 }
+
+// TestRestartStopsPreviousRun verifies that Restart leaves one goroutine
+// updating the spinner, and not one more for every call.
+func TestRestartStopsPreviousRun(t *testing.T) {
+	f, err := os.OpenFile("/dev/ptmx", os.O_RDWR, 0)
+	if err != nil {
+		t.Skip("needs a terminal")
+	}
+	defer func() {
+		_ = f.Close()
+	}()
+
+	s := New(CharSets[9], 100*time.Millisecond)
+	s.Writer = io.Discard
+	s.WriterFile = f
+	var updates int32
+	s.PreUpdate = func(_ *Spinner) {
+		atomic.AddInt32(&updates, 1)
+	}
+
+	s.Start()
+	for range 10 {
+		s.Restart()
+	}
+	atomic.StoreInt32(&updates, 0)
+	time.Sleep(550 * time.Millisecond)
+	s.Stop()
+
+	// About 6 updates are due, and more than 50 if every run is still active
+	if n := atomic.LoadInt32(&updates); n > 12 {
+		t.Errorf("got %d updates in 550ms with a 100ms delay", n)
+	}
+}
