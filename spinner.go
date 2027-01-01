@@ -473,7 +473,7 @@ func (s *Spinner) erase() {
 		return
 	}
 
-	numberOfLinesToErase := computeNumberOfLinesNeededToPrintString(s.lastOutputPlain)
+	numberOfLinesToErase := computeNumberOfLinesNeededToPrintString(s.lastOutputPlain, int(s.WriterFile.Fd()))
 
 	// Taken from https://en.wikipedia.org/wiki/ANSI_escape_code:
 	// \r     - Carriage return - Moves the cursor to column zero
@@ -519,10 +519,10 @@ func isRunningInTerminal(s *Spinner) bool {
 	return term.IsTerminal(int(fd))
 }
 
-func computeNumberOfLinesNeededToPrintString(linePrinted string) int {
+func computeNumberOfLinesNeededToPrintString(linePrinted string, fd int) int {
 	terminalWidth := math.MaxInt // assume infinity by default to keep behaviour consistent with what we had before
-	if term.IsTerminal(0) {
-		if width, _, err := term.GetSize(0); err == nil {
+	if term.IsTerminal(fd) {
+		if width, _, err := term.GetSize(fd); err == nil {
 			terminalWidth = width
 		}
 	}
