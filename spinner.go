@@ -184,6 +184,7 @@ type Spinner struct {
 	Prefix          string                // Prefix is the text preppended to the indicator
 	Suffix          string                // Suffix is the text appended to the indicator
 	FinalMSG        string                // string displayed after Stop() is called
+	FinalGlyph      string                // replaces the indicator on Stop when FinalMSG is empty
 	lastOutputPlain string                // last character(set) written
 	LastOutput      string                // last character(set) written with colors
 	color           func(a ...any) string // default color is white
@@ -252,6 +253,14 @@ func WithSuffix(suffix string) Option {
 func WithFinalMSG(finalMsg string) Option {
 	return func(s *Spinner) {
 		s.FinalMSG = finalMsg
+	}
+}
+
+// WithFinalGlyph keeps the prefix and suffix around glyph on Stop.
+// A non-empty FinalMSG takes precedence.
+func WithFinalGlyph(glyph string) Option {
+	return func(s *Spinner) {
+		s.FinalGlyph = glyph
 	}
 }
 
@@ -400,11 +409,15 @@ func (s *Spinner) Stop() {
 			_, _ = fmt.Fprint(s.Writer, "\033[?25h")
 		}
 		s.erase()
-		if s.FinalMSG != "" {
+		final := s.FinalMSG
+		if final == "" && s.FinalGlyph != "" {
+			final = s.Prefix + s.FinalGlyph + s.Suffix
+		}
+		if final != "" {
 			if isWindowsTerminalOnWindows {
-				_, _ = fmt.Fprint(s.Writer, "\r", s.FinalMSG)
+				_, _ = fmt.Fprint(s.Writer, "\r", final)
 			} else {
-				_, _ = fmt.Fprint(s.Writer, s.FinalMSG)
+				_, _ = fmt.Fprint(s.Writer, final)
 			}
 		}
 		select {
