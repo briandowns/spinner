@@ -161,6 +161,37 @@ func TestStop(t *testing.T) {
 	p = nil
 }
 
+func TestStopFinalGlyph(t *testing.T) {
+	for _, tc := range []struct {
+		name, glyph, message, want string
+	}{
+		{"glyph", "✅", "", "Build ✅ done"},
+		{"message takes precedence", "✅", "Complete!\n", "Complete!\n"},
+		{"no final output", "", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			s := New(CharSets[1], time.Second, WithWriter(&out), WithHiddenCursor(false),
+				WithFinalGlyph(tc.glyph), WithFinalMSG(tc.message))
+			s.Prefix, s.Suffix = "Build ", " done"
+			// Exercise Stop without requiring a terminal or a running goroutine.
+			s.active = true
+			s.Stop()
+
+			got := strings.TrimPrefix(out.String(), "\r\033[K")
+			got = strings.TrimLeft(got, "\r")
+			if got != tc.want {
+				t.Errorf("final output = %q, want %q", got, tc.want)
+			}
+			out.Reset()
+			s.Stop()
+			if out.Len() != 0 {
+				t.Errorf("second Stop wrote %q", out.String())
+			}
+		})
+	}
+}
+
 // TestRestart will verify a spinner can be stopped and started again
 func TestRestart(t *testing.T) {
 	s, out := withOutput(CharSets[4], 40*time.Millisecond)
