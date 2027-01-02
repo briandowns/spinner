@@ -276,20 +276,6 @@ fmt.Println(os.Stdout, ciphertext)
 1243hjkbas23i9ah27sj39jghv237n2oa93hg83
 ```
 
-## Final Glyph
-
-Set `FinalGlyph` or use `WithFinalGlyph` to replace the spinning character on
-`Stop()` while keeping the current prefix and suffix. A non-empty `FinalMSG`
-takes precedence. Neither option adds a newline.
-
-```Go
-s := spinner.New(spinner.CharSets[9], 100*time.Millisecond, spinner.WithFinalGlyph("✅"))
-s.Prefix = "Building... "
-s.Start()
-time.Sleep(time.Second)
-s.Stop() // Building... ✅
-```
-
 ## Final String Output
 
 Add additional output when the spinner/indicator has completed. The "final" output string can be multi-lined and will be written to wherever the `io.Writer` has been configured for.
